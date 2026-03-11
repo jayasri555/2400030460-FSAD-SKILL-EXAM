@@ -1,0 +1,101 @@
+package com.klef.fsad.exam;
+
+import org.hibernate.Session;
+import org.hibernate.SessionFactory;
+import org.hibernate.Transaction;
+import org.hibernate.cfg.Configuration;
+
+import java.util.Date;
+import java.util.Scanner;
+
+public class ClientDemo {
+
+    private static SessionFactory factory;
+
+    static {
+        try {
+            Configuration cfg = new Configuration().configure();
+            factory = cfg.buildSessionFactory();
+        } catch (Throwable ex) {
+            System.err.println("Failed to create sessionFactory object." + ex);
+            throw new ExceptionInInitializerError(ex);
+        }
+    }
+
+    public static Integer addDepartment(String name, String description,
+                                        Date date, String status, String location) {
+        Session session = factory.openSession();
+        Transaction tx = null;
+        Integer departmentID = null;
+        try {
+            tx = session.beginTransaction();
+            Department dept = new Department(name, description, date, status, location);
+            departmentID = (Integer) session.save(dept);
+            tx.commit();
+        } catch (Exception e) {
+            if (tx != null) tx.rollback();
+            e.printStackTrace();
+        } finally {
+            session.close();
+        }
+        return departmentID;
+    }
+
+    public static void deleteDepartment(Integer departmentID) {
+        Session session = factory.openSession();
+        Transaction tx = null;
+        try {
+            tx = session.beginTransaction();
+            Department dept = session.get(Department.class, departmentID);
+            if (dept != null) {
+                session.delete(dept);
+                System.out.println("Deleted: " + dept);
+            } else {
+                System.out.println("No department found with ID " + departmentID);
+            }
+            tx.commit();
+        } catch (Exception e) {
+            if (tx != null) tx.rollback();
+            e.printStackTrace();
+        } finally {
+            session.close();
+        }
+    }
+
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+
+        System.out.println("1. Insert new Department");
+        System.out.println("2. Delete Department by ID");
+        System.out.print("Choose option: ");
+        int option = scanner.nextInt();
+        scanner.nextLine();
+
+        switch (option) {
+            case 1:
+                System.out.print("Name: ");
+                String name = scanner.nextLine();
+                System.out.print("Description: ");
+                String desc = scanner.nextLine();
+                System.out.print("Date (yyyy-mm-dd): ");
+                String dateStr = scanner.nextLine();
+                Date date = java.sql.Date.valueOf(dateStr);
+                System.out.print("Status: ");
+                String status = scanner.nextLine();
+                System.out.print("Location: ");
+                String location = scanner.nextLine();
+                Integer id = addDepartment(name, desc, date, status, location);
+                System.out.println("Inserted department with ID: " + id);
+                break;
+            case 2:
+                System.out.print("ID to delete: ");
+                Integer delId = scanner.nextInt();
+                deleteDepartment(delId);
+                break;
+            default:
+                System.out.println("Invalid option");
+        }
+        scanner.close();
+        factory.close();
+    }
+}
